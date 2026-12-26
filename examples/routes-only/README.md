@@ -25,9 +25,9 @@ terraform apply
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.14.0 |
-| <a name="requirement_hcloud"></a> [hcloud](#requirement\_hcloud) | >= 1.66.0 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.16.0 |
+| <a name="requirement_hcloud"></a> [hcloud](#requirement\_hcloud) | >= 1.72.0 |
 
 ## Providers
 
@@ -36,7 +36,7 @@ No providers.
 ## Modules
 
 | Name | Source | Version |
-|------|--------|---------|
+| ---- | ------ | ------- |
 | <a name="module_network_routes"></a> [network\_routes](#module\_network\_routes) | ../.. | n/a |
 
 ## Resources
@@ -46,7 +46,7 @@ No resources.
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_existing_network_id"></a> [existing\_network\_id](#input\_existing\_network\_id) | ID of the Hetzner network where routes will be managed. | `number` | n/a | yes |
 | <a name="input_gateway_ip"></a> [gateway\_ip](#input\_gateway\_ip) | IP address used as the default internet gateway for the network. | `string` | n/a | yes |
 | <a name="input_hcloud_token"></a> [hcloud\_token](#input\_hcloud\_token) | Hetzner Cloud API token used by the example configuration. | `string` | n/a | yes |
@@ -55,6 +55,6 @@ No resources.
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_routes"></a> [routes](#output\_routes) | Route objects returned by the module for verification. |
 <!-- END_TF_DOCS -->

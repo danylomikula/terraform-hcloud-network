@@ -1,5 +1,5 @@
 variable "create_network" {
-  description = "When true, the module creates the Hetzner Cloud network; when false, an existing network ID must be provided."
+  description = "When true, the module creates the Hetzner Cloud network; when false, an existing network must be given by ID, name or label selector."
   type        = bool
   default     = true
 }
@@ -27,7 +27,7 @@ variable "ip_range" {
 }
 
 variable "labels" {
-  description = "Labels applied to the network and subnets."
+  description = "Labels applied to the network. Subnets and routes have no labels in Hetzner Cloud."
   type        = map(string)
   default     = {}
 }
@@ -53,9 +53,10 @@ variable "existing_network_id" {
     condition = (
       var.create_network ||
       var.existing_network_id != null ||
-      try(trimspace(var.existing_network_name), "") != ""
+      try(trimspace(var.existing_network_name), "") != "" ||
+      try(trimspace(var.existing_network_selector), "") != ""
     )
-    error_message = "Provide either existing_network_id or existing_network_name when create_network is false."
+    error_message = "Provide existing_network_id, existing_network_name or existing_network_selector when create_network is false."
   }
 }
 
@@ -67,6 +68,17 @@ variable "existing_network_name" {
   validation {
     condition     = var.existing_network_name == null || try(trimspace(var.existing_network_name), "") != ""
     error_message = "existing_network_name must be non-empty when provided."
+  }
+}
+
+variable "existing_network_selector" {
+  description = "Label selector of an existing Hetzner Cloud network to reuse when create_network is false. Must match exactly one network. Ignored if existing_network_id or existing_network_name is set."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.existing_network_selector == null || try(trimspace(var.existing_network_selector), "") != ""
+    error_message = "existing_network_selector must be non-empty when provided."
   }
 }
 

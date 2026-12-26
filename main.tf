@@ -18,13 +18,27 @@ data "hcloud_network" "existing_by_name" {
   name  = var.existing_network_name
 }
 
+data "hcloud_network" "existing_by_selector" {
+  count         = var.create_network || var.existing_network_id != null || var.existing_network_name != null || var.existing_network_selector == null ? 0 : 1
+  with_selector = var.existing_network_selector
+}
+
 locals {
-  created_network = var.create_network ? one(hcloud_network.this) : null
-  existing_network = var.create_network ? null : (
-    var.existing_network_id != null ? one(data.hcloud_network.existing_by_id) : one(data.hcloud_network.existing_by_name)
-  )
-  effective_network = var.create_network ? local.created_network : local.existing_network
-  network_id        = local.effective_network.id
+  # Only the attributes in use: the data source also has deprecated ones, and Terraform would warn about them.
+  effective_network = one([
+    for network in concat(
+      hcloud_network.this,
+      data.hcloud_network.existing_by_id,
+      data.hcloud_network.existing_by_name,
+      data.hcloud_network.existing_by_selector,
+      ) : {
+      id       = network.id
+      name     = network.name
+      ip_range = network.ip_range
+      labels   = network.labels
+    }
+  ])
+  network_id = local.effective_network.id
 }
 
 resource "hcloud_network_subnet" "this" {

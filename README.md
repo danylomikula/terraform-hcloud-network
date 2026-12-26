@@ -8,8 +8,8 @@ Terraform module that provisions and manages Hetzner Cloud networks, subnets, an
 
 ## Features
 - Optional creation of a new Hetzner Cloud network or reuse of an existing one
-- Ability to reference existing networks by either ID or name when reusing infrastructure
-- Support for multiple subnets across network zones and subnet types (`server`, `cloud`, or `vswitch`)
+- Ability to reference existing networks by ID, name or label selector when reusing infrastructure
+- Support for multiple subnets and all subnet types (`cloud`, `vswitch`, or the deprecated `server`)
 - Optional custom routes for advanced scenarios (VPN gateways, proxy servers)
 - Optional delete protection and vSwitch route exposure on the managed network
 - Helper outputs with aggregated subnet IDs (per zone and for vSwitch subnets) to simplify downstream wiring
@@ -42,7 +42,7 @@ This is documented in [Hetzner Cloud Networks FAQ](https://docs.hetzner.com/clou
 ```hcl
 module "hcloud_network" {
   source  = "danylomikula/network/hcloud"
-  version = "~> 2.1"
+  version = "~> 3.0"
 
   create_network = true
   name           = "lab-core"
@@ -73,19 +73,19 @@ module "hcloud_network" {
 }
 ```
 
-To reuse an existing network by name and let the module manage only subnets/routes:
+To reuse an existing network and let the module manage only subnets/routes, give its name, its ID (`existing_network_id`) or a label selector that matches only this network (`existing_network_selector`, for example `"environment=production"`):
 
 ```hcl
 module "hcloud_network_existing" {
   source  = "danylomikula/network/hcloud"
-  version = "~> 2.0"
+  version = "~> 3.0"
 
   create_network        = false
   existing_network_name = "lab-core-shared"
 
   subnets = {
     workers = {
-      type         = "server"
+      type         = "cloud"
       network_zone = "eu-central"
       ip_range     = "10.10.30.0/24"
     }
@@ -106,14 +106,14 @@ Review the [examples](./examples) directory for a fully working configuration th
 
 ## Importing Existing Networks
 
-Networks created outside Terraform (e.g. via the Hetzner Cloud Console) can be imported into this module with an [`import` block](https://developer.hashicorp.com/terraform/language/import). If the network itself should stay unmanaged, skip the import entirely and set `create_network = false` with `existing_network_id` or `existing_network_name` — the module then only manages the subnets and routes it creates.
+Networks created outside Terraform (e.g. via the Hetzner Cloud Console) can be imported into this module with an [`import` block](https://developer.hashicorp.com/terraform/language/import). If the network itself should stay unmanaged, skip the import entirely and set `create_network = false` with `existing_network_id`, `existing_network_name` or `existing_network_selector` — the module then only manages the subnets and routes it creates.
 
 To adopt the network fully, inspect it with `hcloud network describe <network-id> -o json`, mirror it in the module input, then verify the first plan shows no changes:
 
 ```hcl
 module "network" {
   source  = "danylomikula/network/hcloud"
-  version = "~> 2.1"
+  version = "~> 3.0"
 
   name     = "legacy-core"
   ip_range = "10.0.0.0/16"
@@ -170,15 +170,15 @@ import {
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.14.0 |
-| <a name="requirement_hcloud"></a> [hcloud](#requirement\_hcloud) | >= 1.66.0 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.16.0 |
+| <a name="requirement_hcloud"></a> [hcloud](#requirement\_hcloud) | >= 1.72.0 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_hcloud"></a> [hcloud](#provider\_hcloud) | >= 1.66.0 |
+| ---- | ------- |
+| <a name="provider_hcloud"></a> [hcloud](#provider\_hcloud) | >= 1.72.0 |
 
 ## Modules
 
@@ -187,24 +187,26 @@ No modules.
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [hcloud_network.this](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/resources/network) | resource |
 | [hcloud_network_route.this](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/resources/network_route) | resource |
 | [hcloud_network_subnet.this](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/resources/network_subnet) | resource |
 | [hcloud_network.existing_by_id](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/data-sources/network) | data source |
 | [hcloud_network.existing_by_name](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/data-sources/network) | data source |
+| [hcloud_network.existing_by_selector](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/data-sources/network) | data source |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
-| <a name="input_create_network"></a> [create\_network](#input\_create\_network) | When true, the module creates the Hetzner Cloud network; when false, an existing network ID must be provided. | `bool` | `true` | no |
+| ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_create_network"></a> [create\_network](#input\_create\_network) | When true, the module creates the Hetzner Cloud network; when false, an existing network must be given by ID, name or label selector. | `bool` | `true` | no |
 | <a name="input_delete_protection"></a> [delete\_protection](#input\_delete\_protection) | Enable delete protection on the managed network. Has no effect when create\_network is false (the module does not modify protection on networks it merely references). | `bool` | `false` | no |
 | <a name="input_existing_network_id"></a> [existing\_network\_id](#input\_existing\_network\_id) | ID of an existing Hetzner Cloud network to reuse when create\_network is false. | `number` | `null` | no |
 | <a name="input_existing_network_name"></a> [existing\_network\_name](#input\_existing\_network\_name) | Name of an existing Hetzner Cloud network to reuse when create\_network is false. | `string` | `null` | no |
+| <a name="input_existing_network_selector"></a> [existing\_network\_selector](#input\_existing\_network\_selector) | Label selector of an existing Hetzner Cloud network to reuse when create\_network is false. Must match exactly one network. Ignored if existing\_network\_id or existing\_network\_name is set. | `string` | `null` | no |
 | <a name="input_expose_routes_to_vswitch"></a> [expose\_routes\_to\_vswitch](#input\_expose\_routes\_to\_vswitch) | Expose the network routes to the vSwitch connection. Only takes effect when a vSwitch connection is active. Has no effect when create\_network is false. | `bool` | `false` | no |
 | <a name="input_ip_range"></a> [ip\_range](#input\_ip\_range) | CIDR of the Hetzner Cloud network (for example 10.0.0.0/16). Required when create\_network is true. | `string` | `null` | no |
-| <a name="input_labels"></a> [labels](#input\_labels) | Labels applied to the network and subnets. | `map(string)` | `{}` | no |
+| <a name="input_labels"></a> [labels](#input\_labels) | Labels applied to the network. Subnets and routes have no labels in Hetzner Cloud. | `map(string)` | `{}` | no |
 | <a name="input_name"></a> [name](#input\_name) | Name for the Hetzner Cloud network. Required when create\_network is true. | `string` | `null` | no |
 | <a name="input_routes"></a> [routes](#input\_routes) | Optional map of custom routes to configure inside the network. | <pre>map(object({<br/>    destination = string<br/>    gateway     = string<br/>  }))</pre> | `{}` | no |
 | <a name="input_subnets"></a> [subnets](#input\_subnets) | Map of subnet definitions keyed by an arbitrary name. | <pre>map(object({<br/>    type         = string<br/>    network_zone = string<br/>    ip_range     = string<br/>    vswitch_id   = optional(number)<br/>  }))</pre> | `{}` | no |
@@ -212,7 +214,7 @@ No modules.
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_network_id"></a> [network\_id](#output\_network\_id) | ID of the Hetzner Cloud network managed (or referenced) by this module. |
 | <a name="output_network_ip_range"></a> [network\_ip\_range](#output\_network\_ip\_range) | CIDR of the Hetzner Cloud network. |
 | <a name="output_network_labels"></a> [network\_labels](#output\_network\_labels) | Labels currently set on the network object. |

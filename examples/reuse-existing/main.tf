@@ -1,10 +1,10 @@
 terraform {
-  required_version = ">= 1.14.0"
+  required_version = ">= 1.16.0"
 
   required_providers {
     hcloud = {
       source  = "hetznercloud/hcloud"
-      version = ">= 1.66.0"
+      version = ">= 1.72.0"
     }
   }
 }
@@ -21,14 +21,14 @@ module "network_reuse" {
 
   subnets = {
     workers = {
-      type         = "server"
+      type         = "cloud"
       network_zone = "eu-central"
       ip_range     = "10.50.10.0/24"
     }
 
     services = {
       type         = "cloud"
-      network_zone = "eu-west"
+      network_zone = "eu-central"
       ip_range     = "10.50.20.0/24"
     }
   }
